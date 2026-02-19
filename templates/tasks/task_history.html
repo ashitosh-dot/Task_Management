@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}Task History - Task Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="page-title">
+        <i class="fas fa-history"></i> Task History
+    </h1>
+    <div>
+        <a href="{% url 'task_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Tasks
+        </a>
+        {% if history %}
+        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#restoreAllModal">
+            <i class="fas fa-undo"></i> Restore All
+        </button>
+        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#clearHistoryModal">
+            <i class="fas fa-trash-alt"></i> Clear History
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Statistics -->
+<div class="alert alert-info">
+    <i class="fas fa-info-circle"></i>
+    <strong>Total Deleted Tasks:</strong> {{ total_deleted }}
+</div>
+
+<!-- History Table -->
+{% if history %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Deleted At</th>
+                <th>Original Deadline</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in history %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>
+                    <i class="fas fa-user"></i> {{ item.name }}
+                </td>
+                <td><strong>{{ item.title }}</strong></td>
+                <td>{{ item.description|truncatewords:10 }}</td>
+                <td>
+                    {% if item.status == 'pending' %}
+                        <span class="badge bg-warning text-dark">Pending</span>
+                    {% elif item.status == 'in_progress' %}
+                        <span class="badge bg-info">In Progress</span>
+                    {% elif item.status == 'completed' %}
+                        <span class="badge bg-success">Completed</span>
+                    {% else %}
+                        <span class="badge bg-secondary">On Hold</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <small>{{ item.deleted_at|date:"M d, Y" }}</small><br>
+                    <small class="text-muted">{{ item.deleted_at|time:"h:i A" }}</small>
+                </td>
+                <td>
+                    <small>{{ item.deadline|date:"M d, Y" }}</small><br>
+                    <small class="text-muted">{{ item.deadline|time:"h:i A" }}</small>
+                </td>
+                <td>
+                    <div class="btn-group" role="group">
+                        <a href="{% url 'task_restore' item.pk %}" class="btn btn-sm btn-success" 
+                           onclick="return confirm('Are you sure you want to restore this task?')" title="Restore">
+                            <i class="fas fa-undo"></i>
+                        </a>
+                        <a href="{% url 'history_delete' item.pk %}" class="btn btn-sm btn-danger" 
+                           onclick="return confirm('Are you sure you want to permanently delete this task?')" title="Delete Permanently">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info text-center">
+    <i class="fas fa-info-circle fa-3x mb-3"></i>
+    <h4>No deleted tasks found!</h4>
+    <p>History is empty. Deleted tasks will appear here.</p>
+    <a href="{% url 'task_list' %}" class="btn btn-primary">
+        <i class="fas fa-arrow-left"></i> Go to Tasks
+    </a>
+</div>
+{% endif %}
+
+<!-- Restore All Confirmation Modal -->
+<div class="modal fade" id="restoreAllModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-undo"></i> Confirm Restore All
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to restore all tasks from history?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'task_restore_all' %}" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-undo"></i> Restore All
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Clear History Confirmation Modal -->
+<div class="modal fade" id="clearHistoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle"></i> Confirm Clear History
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>Warning:</strong> This action will permanently delete all tasks from history and cannot be undone!</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'history_delete_all' %}" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Clear History
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
